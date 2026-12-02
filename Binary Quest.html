@@ -1,0 +1,297 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Binary Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom game, upbeat but clean
+   IDEA a character-encoding readout: every letter shown as LETTER / DECIMAL / BINARY rows, like the video's ASCII table
+   PICTURE large live readout on the start screen; big number card in each question; per-level bars on the certificate
+   COLOUR white ground, school maroon leading, silver supporting, green for correct
+   TYPE Chakra Petch display + Atkinson Hyperlegible text + Atkinson Hyperlegible Mono for digits (0/O, 1/l distinct)
+   LAYOUT maroon title band; steps left + readout right on laptop; stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16090c);--ink:light-dark(#1d1416,#f6eef0);--soft:light-dark(#5d5155,#c9bcc0);--maroon:light-dark(#7a1f2b,#c9485a);--band:#7a1f2b;--silver:light-dark(#e4e6e9,#2c2226);--edge:light-dark(#c9ccd1,#4a3a3f);--card:light-dark(#f6f6f7,#21121a);--ok:light-dark(#137a3a,#4fd17f);--okbg:light-dark(#e3f5e9,#10301c);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3a1414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:22px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}
+h1 small{font-size:.5em;opacity:.8;font-weight:600;margin-left:10px}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+main{padding-block:28px 60px}
+.mono{font-family:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+.grid2{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.num{width:44px;height:44px;border-radius:10px;background:var(--maroon);color:#fff;display:grid;place-items:center;font:700 20px "Chakra Petch",sans-serif}
+label{font-weight:700;display:block;margin-bottom:6px}
+input[type=text]{font:inherit;font-size:20px;padding:12px 14px;border:2px solid var(--edge);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input[type=text]:focus{outline:3px solid color-mix(in srgb,var(--maroon) 45%,transparent);border-color:var(--maroon)}
+.btn{font:700 18px "Atkinson Hyperlegible",sans-serif;min-height:48px;padding:10px 22px;border-radius:10px;border:2px solid var(--maroon);background:var(--maroon);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--maroon)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.video{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:14px;color:var(--ink);text-decoration:none}
+.video .play{flex:none;width:54px;height:54px;border-radius:50%;background:var(--maroon);display:grid;place-items:center}
+.video b{display:block}
+.video span{color:var(--soft);font-size:15px}
+.readout{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:22px;display:grid;gap:4px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--edge)}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--soft);font-weight:700;font-size:15px}
+.row .v{font-size:clamp(34px,6vw,58px);font-weight:700;line-height:1;white-space:nowrap}
+.row.hi .v{color:var(--maroon)}
+.row.bin .v{font-size:clamp(26px,4.4vw,42px)}
+.cap{color:var(--soft);font-size:15px;margin:10px 0 0}
+.levels{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:20px}
+.lv{border:2px solid var(--edge);border-radius:14px;padding:16px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:var(--bg)}
+.lv .tag{width:64px;height:64px;border-radius:12px;background:var(--silver);display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--maroon)}
+.lv.done .tag{background:var(--maroon);color:#fff}
+.lv.locked{opacity:.5}
+.lv h3{font-size:21px}
+.lv p{margin:4px 0 10px;color:var(--soft);font-size:15px}
+.lv .acts{display:flex;gap:8px;flex-wrap:wrap}
+.lv .btn{min-height:44px;font-size:16px;padding:8px 16px}
+.bonus{border-style:dashed;border-color:var(--maroon)}
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.dots{display:flex;gap:6px}
+.dot{width:16px;height:16px;border-radius:4px;background:var(--silver);border:1px solid var(--edge)}
+.dot.g{background:var(--ok);border-color:var(--ok)}
+.dot.h{background:#d9a514;border-color:#d9a514}
+.dot.r{background:var(--bad);border-color:var(--bad)}
+.dot.now{outline:3px solid var(--maroon);outline-offset:1px}
+.qcard{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:clamp(18px,4vw,36px);max-width:760px;margin:0 auto}
+.prompt{font-size:21px;font-weight:700;margin:0 0 14px}
+.big{font-size:clamp(44px,10vw,84px);font-weight:700;line-height:1.05;color:var(--maroon);margin:8px 0 20px;overflow-wrap:anywhere}
+.big.long{font-size:clamp(26px,5.5vw,44px)}
+.big sub{font-size:max(.3em,14px);color:var(--soft);font-family:"Atkinson Hyperlegible",sans-serif;margin-left:6px;white-space:nowrap}
+.answer{display:flex;gap:10px;flex-wrap:wrap}
+.answer input{flex:1 1 200px;width:auto}
+.opts{display:grid;gap:10px}
+.opt{font:inherit;text-align:left;padding:14px 16px;border-radius:10px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer;min-height:52px}
+.opt:hover:not(:disabled){border-color:var(--maroon)}
+.opt:disabled{cursor:default}
+.opt.wrong{border-color:var(--bad);background:var(--badbg);text-decoration:line-through}
+.opt.right{border-color:var(--ok);background:var(--okbg);font-weight:700}
+.fb{margin-top:18px;border-radius:12px;padding:14px 16px;border:2px solid}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.try{background:var(--badbg);border-color:var(--bad)}
+.fb.show{background:var(--silver);border-color:var(--edge)}
+.fb b{display:block;font-size:19px;margin-bottom:4px}
+.fb .work{font-family:"Atkinson Hyperlegible Mono",monospace;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb a{color:var(--maroon);font-weight:700}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.err{color:var(--bad);font-weight:700;margin-top:8px}
+.cert{max-width:760px;margin:0 auto;border:3px solid var(--maroon);border-radius:18px;overflow:hidden}
+.cert .top{background:var(--band);color:#fff;padding:24px}
+.cert .top h2{font-size:clamp(30px,5vw,44px)}
+.cert .body{padding:24px;display:grid;gap:18px}
+.score{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.score .n{font:700 clamp(56px,11vw,84px) "Chakra Petch",sans-serif;line-height:1;color:var(--maroon)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:16px;background:var(--silver);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--maroon)}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{background:var(--card);border-radius:10px;padding:12px 14px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.readout .v{transition:opacity .3s}.fade .v{opacity:.15}}
+</style>
+
+<header class="pad"><div class="wrap">
+  <h1>Binary Quest <small>numbers + letters</small></h1>
+  <div class="hud" id="hud"></div>
+</div></header>
+<main class="pad"><div class="wrap" id="app"></div></main>
+
+<script>
+{
+const VID='https://www.youtube.com/watch?v=1GSjbWt0c9M';
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const uniq=(n,f)=>{const s=new Set();let g=0;while(s.size<n&&g++<500)s.add(f());return[...s]};
+const b=n=>n.toString(2);
+const b8=n=>n.toString(2).padStart(8,'0');
+const g4=s=>s.padStart(Math.ceil(s.length/4)*4,'0').match(/.{4}/g).join(' ');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parts=n=>{const p=[];for(let w=128;w>=1;w/=2)if(n&w)p.push(w);return p};
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+const places=()=>[
+  {kind:'mc',ans:0,q:'In binary, each place is worth how many times the place to its right?',opts:['2 times','8 times','10 times','16 times'],hint:'Decimal is base 10, so each place is 10 times bigger. Binary is base…?',work:'Binary is base 2: the places are 1, 2, 4, 8, 16, 32, 64, 128.'},
+  ...[R(5,15),R(40,255)].map(n=>({kind:'dec',ans:n,q:'Convert this binary number to decimal.',big:b(n),base:'2',
+    hint:'Write the place values 128 64 32 16 8 4 2 1 above the bits (line them up from the right). Add the places that have a 1.',
+    work:`${parts(n).join(' + ')} = ${n}`})),
+  ...[R(8,31),R(32,127)].map(n=>({kind:'bin',ans:n,q:'Convert this decimal number to binary.',big:String(n),base:'10',
+    hint:'Find the biggest place value (128, 64, 32, 16, 8, 4, 2, 1) that fits, subtract it, and repeat. Each place you use gets a 1.',
+    work:`${n} = ${parts(n).join(' + ')}\nAnswer: ${b(n)}`}))];
+const adding=()=>{const qs=[{kind:'mc',ans:1,q:'In binary, what is 1 + 1?',opts:['2','10','11','0'],hint:'There is no digit 2 in binary. Write 0 and carry the 1.',work:'1 + 1 = 2, and 2 in binary is 10. Write the 0, carry the 1.'}];
+  [[2,7],[2,7],[10,60],[20,120]].forEach(([lo,hi])=>{const x=R(lo,hi),y=R(lo,hi),s=x+y;
+    qs.push({kind:'bin',ans:s,q:'Add these binary numbers. Give your answer in binary.',big:`${b(x)} + ${b(y)}`,base:'2',long:1,
+      hint:'Add column by column from the right. 1 + 1 = 10 (write 0, carry 1). 1 + 1 + 1 = 11 (write 1, carry 1). Or check: convert both to decimal, add, convert back.',
+      work:`${b(x)} = ${x}\n${b(y)} = ${y}\n${x} + ${y} = ${s}\nAnswer: ${b(s)}`})});return qs};
+const bytes=()=>{const n=R(2,7);return[
+  {kind:'dec',ans:8,q:'How many bits are in one byte?',hint:'The video says a byte is a group of bits. How many?',work:'1 byte = 8 bits'},
+  {kind:'dec',ans:2**n,q:`How many different values can ${n} bits store?`,hint:`Each bit doubles the number of values. 1 bit = 2, 2 bits = 4, 3 bits = 8…`,work:`2 multiplied ${n} times = ${2**n}`},
+  {kind:'dec',ans:255,q:'What is the largest number one byte (8 bits) can hold?',hint:'Make all 8 bits 1: 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1.',work:'11111111 = 255 (that gives 256 values: 0 to 255)'},
+  {kind:'mc',ans:2,q:'Why could many old 8-bit video games only show 256 colors?',opts:['The screens were black and white','Artists only picked 256 colors','8 bits can only make 256 different values','Colors used too much electricity'],hint:'How many values fit in 8 bits?',work:'2⁸ = 256 different values, so 256 colors.'},
+  {kind:'mc',ans:0,q:'A kilobyte usually means 1000 bytes. In binary, it can also mean…',opts:['1024 bytes','100 bytes','8000 bytes','2048 bytes'],hint:'It is a power of 2 close to 1000.',work:'2¹⁰ = 1024 bytes'}]};
+const bignums=()=>[
+  {kind:'mc',ans:1,q:'The largest 32-bit number is about…',opts:['255','4.3 billion','65 thousand','9.2 quintillion'],hint:'It is in the billions.',work:'All 32 bits set to 1 = just under 4.3 billion.'},
+  {kind:'mc',ans:0,q:'To store negative numbers, computers use the first bit as the…',opts:['Sign: 1 means negative, 0 means positive','Exponent','Letter code','Memory address'],hint:'It tells you if the number is plus or minus.',work:'The first bit is the sign bit: 1 = negative, 0 = positive.'},
+  {kind:'mc',ans:3,q:'Why did computers need 64-bit numbers as memory got bigger?',opts:['To show more colors','To type emoji','To store negative numbers','To give every memory location its own address'],hint:'Think about labeling every spot in gigabytes or terabytes of memory.',work:'Memory locations are labeled with addresses. Huge memory needs huge address numbers.'},
+  {kind:'mc',ans:2,q:'Numbers with a decimal point, like 3.14 or 12.7, are stored as…',opts:['ASCII','Unicode','Floating point numbers','Sign bits'],hint:'The decimal point can "float" to different places.',work:'They are floating point numbers, most often using the IEEE 754 standard.'},
+  {kind:'mc',ans:0,q:'625.9 can be written as 0.6259 × 10³. What is the 0.6259 called?',opts:['The significand','The exponent','The sign bit','The byte'],hint:'The 3 is the exponent. The other part is…',work:'0.6259 is the significand and 3 is the exponent. A 32-bit float uses 1 sign bit, 8 exponent bits and 23 significand bits.'}];
+const ascii=()=>{const [i,j]=uniq(2,()=>R(1,25)),k=R(2,25),c=R(1,10);return[
+  {kind:'mc',ans:1,q:'ASCII (from 1963) used 7 bits. How many different characters could it store?',opts:['26','128','256','1 million'],hint:'7 bits: 2 × 2 × 2 × 2 × 2 × 2 × 2 = ?',work:'2⁷ = 128 characters'},
+  {kind:'dec',ans:65+i,q:`Capital A is 65 in ASCII. What is the code for capital ${ABC[i]}?`,big:ABC[i],base:'letter',hint:'Letters are in order. Count forward from A = 65.',work:`A = 65, so ${ABC[i]} = 65 + ${i} = ${65+i}`},
+  {kind:'letter',ans:ABC[j],q:'Which capital letter has this ASCII code?',big:String(65+j),base:'10',hint:'Subtract 65. That tells you how many letters after A.',work:`${65+j} − 65 = ${j}, and ${j} letters after A is ${ABC[j]}`},
+  {kind:'dec',ans:97+k,q:`Lowercase a is 97 in ASCII. What is the code for lowercase ${ABC[k].toLowerCase()}?`,big:ABC[k].toLowerCase(),base:'letter',hint:'Count forward from a = 97.',work:`a = 97, so ${ABC[k].toLowerCase()} = 97 + ${k} = ${97+k}`},
+  {kind:'bin',ans:65+c,q:`Write capital ${ABC[c]} as an 8-bit binary number.`,big:ABC[c],base:'letter',hint:`First find the decimal code (A = 65). Then convert to binary. A = 65 = 01000001.`,work:`${ABC[c]} = ${65+c} = ${parts(65+c).join(' + ')}\nAnswer: ${b8(65+c)}`}]};
+const unicode=()=>[
+  {kind:'mc',ans:0,q:'What was the big problem with ASCII?',opts:['It was designed mainly for English','It had no numbers','It used too many bits','Only one company could use it'],hint:'Think about people who write in other languages.',work:'ASCII was built mainly for English, so many languages\' letters did not fit.'},
+  {kind:'mc',ans:2,q:'Countries filled codes 128–255 with their own letters. What happened when files moved between countries?',opts:['Files got bigger','Computers crashed','Text came out garbled, called mojibake','Nothing, it worked fine'],hint:'The same number meant different letters in different countries.',work:'The same code showed a different character, so text came out scrambled ("mojibake" in Japanese).'},
+  {kind:'mc',ans:1,q:'Unicode was created in 1992 to…',opts:['Make computers faster','Give one universal code for every language','Replace binary','Store negative numbers'],hint:'"Uni" means one.',work:'Unicode is one universal encoding for every script, plus symbols and emoji.'},
+  {kind:'mc',ans:3,q:'The most common version of Unicode in the video uses how many bits?',opts:['5','7','8','16'],hint:'More than ASCII\'s 7, and twice a byte.',work:'16 bits, room for over 120,000 characters from 100+ writing systems.'},
+  {kind:'mc',ans:0,q:'Which of these can Unicode show that ASCII cannot?',opts:['Emoji and letters from over 100 writing systems','Capital letters','The digits 0–9','A period and a comma'],hint:'ASCII already had English letters, digits and punctuation.',work:'Unicode adds characters from 100+ scripts, math symbols and emoji.'}];
+const WORDS=['HI','CAT','BIT','BUG','BYTE','CODE','HACK','DATA','RAM','KEY'];
+const bonus=()=>[...shuffle(WORDS).slice(0,3).map(w=>({kind:'word',ans:w,q:'Decode this secret message. Each group of 8 bits is one capital letter in ASCII.',big:[...w].map(ch=>b8(ch.charCodeAt(0))).join(' '),base:'ASCII',long:1,
+  hint:'Convert each 8-bit group to decimal, then count from A = 65. Example: 01000001 = 65 = A.',
+  work:[...w].map(ch=>`${b8(ch.charCodeAt(0))} = ${ch.charCodeAt(0)} = ${ch}`).join('\n')})),
+  {kind:'own',q:'Now encode your own initials. Type your initials (capital letters), then write them in binary, 8 bits per letter.',hint:'A = 65 = 01000001. Find each letter\'s code, then convert to 8-bit binary.'}];
+
+const LEVELS=[
+  {t:'Binary place values',d:'1, 2, 4, 8, 16… convert both ways',topic:'binary place values (near the start)',gen:places},
+  {t:'Binary addition',d:'1 + 1 = 10, carry the 1',topic:'adding 183 + 19 in binary',gen:adding},
+  {t:'Bits and bytes',d:'8 bits, 256 values, kilobytes',topic:'bits, bytes and kilobytes',gen:bytes},
+  {t:'Big numbers',d:'32-bit, 64-bit, negatives, decimals',topic:'32-bit, negative numbers and floating point',gen:bignums},
+  {t:'Letters in ASCII',d:'A = 65, a = 97',topic:'ASCII',gen:ascii},
+  {t:'Unicode',d:'Every language, plus emoji',topic:'mojibake and Unicode (near the end)',gen:unicode}];
+const BONUS={t:'Secret messages',d:'Early finishers: decode binary words',topic:'ASCII',gen:bonus};
+const lvl=i=>i===6?BONUS:LEVELS[i];
+const KEY='binaryquest-v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const fresh=()=>({name:'',view:'start',best:{},li:0,qi:0,tries:0,pts:0,qs:[],marks:[],fb:null,bad:[],firstTry:{}});
+const boot=d=>{S=d&&d.view?d:(S&&S.view?S:fresh());render()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+const app=document.getElementById('app'),hud=document.getElementById('hud');
+const total=()=>LEVELS.reduce((a,_,i)=>a+(S.best[i]||0),0);
+const allDone=()=>LEVELS.every((_,i)=>S.best[i]!=null);
+let timer;
+
+function render(){
+  save();clearInterval(timer);
+  hud.innerHTML=S.name?`<span class="chip">${esc(S.name)}</span><span class="chip">${total()} / 300 pts</span>`:'';
+  ({start,map,play,results})[S.view]();window.scrollTo(0,0);
+}
+function start(){
+  app.innerHTML=`<div class="grid2"><div>
+    <h2 style="font-size:clamp(26px,4vw,34px);margin-bottom:16px">Today: how computers store numbers and letters, then beat 6 levels.</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><div><a class="video" href="${VID}" target="_blank" rel="noopener"><span class="play"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M6 3l13 8-13 8z" fill="#fff"/></svg></span><span><b>Watch the video first (about 11 min)</b><span>"Representing Numbers and Letters with Binary" · Crash Course Computer Science #4 · opens in a new tab</span></span></a></div></li>
+      <li><span class="num">2</span><div><form id="f"><label for="nm">Type your first and last name</label><input type="text" id="nm" autocomplete="name" value="${esc(S.name)}" placeholder="First Last"><div class="err" id="er" hidden>Please enter your full name.</div><div style="margin-top:12px"><button class="btn">Start the levels</button></div></form></div></li>
+      <li><span class="num">3</span><div>Finish all 6 levels. Wrong answer? You get a hint and a second try. Then take a <b>screenshot of your certificate</b> and turn it in on Google Classroom.</div></li>
+    </ol></div>
+    <div><div class="readout mono" id="ro"></div><p class="cap">To a computer, every letter is just a number, and every number is just bits.</p></div></div>`;
+  const ex='HIAZaR';let k=0;const ro=document.getElementById('ro');
+  const show=()=>{const ch=ex[k++%ex.length],n=ch.charCodeAt(0);ro.innerHTML=`<div class="row hi"><span class="k">Letter</span><span class="v">${ch}</span></div><div class="row"><span class="k">ASCII</span><span class="v">${n}</span></div><div class="row bin"><span class="k">Binary</span><span class="v">${g4(b8(n))}</span></div>`};
+  show();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{ro.classList.add('fade');setTimeout(()=>{show();ro.classList.remove('fade')},300)},3000);
+  document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=document.getElementById('nm').value.trim().replace(/\s+/g,' ');if(v.split(' ').length<2){document.getElementById('er').hidden=false;return}S.name=v.slice(0,40);S.view='map';render()};
+}
+function tile(i){
+  const L=lvl(i),done=S.best[i]!=null,open=i===0?true:i===6?allDone():S.best[i-1]!=null;
+  return `<div class="lv ${done?'done':''} ${open?'':'locked'} ${i===6?'bonus':''}"><span class="tag mono">${i===6?'BONUS':b8(i+1).slice(5)}</span><div>
+    <h3>${L.t}</h3><p>${L.d}${done?` · best <b>${S.best[i]} / ${i===6?40:50}</b>`:''}</p>
+    <div class="acts"><button class="btn" data-go="${i}" ${open?'':'disabled'}>${done?'Play again':open?'Play':'Locked'}</button><a class="btn ghost" href="${VID}" target="_blank" rel="noopener">Video</a></div></div></div>`;
+}
+function map(){
+  app.innerHTML=`<div class="qhead"><h2 style="font-size:clamp(26px,4vw,34px)">Pick your level</h2>${allDone()?'<button class="btn" id="res">See my certificate</button>':''}</div>
+    <p style="margin:0;color:var(--soft)">Levels unlock in order (the level numbers are in binary). Replaying keeps your best score.</p>
+    <div class="levels">${[0,1,2,3,4,5,6].map(tile).join('')}</div>
+    <p style="margin-top:22px"><button class="btn ghost" id="chg">Not ${esc(S.name)}? Change name</button></p>`;
+  app.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{const i=+x.dataset.go;Object.assign(S,{view:'play',li:i,qi:0,tries:0,pts:0,qs:lvl(i).gen(),marks:[],fb:null,bad:[],firstTry:{...S.firstTry,['l'+i]:0}});render()});
+  const r=document.getElementById('res');if(r)r.onclick=()=>{S.view='results';render()};
+  document.getElementById('chg').onclick=()=>{S.view='start';render()};
+}
+function check(q,raw){
+  const t=raw.trim().toUpperCase().replace(/\s+/g,'');
+  if(!t)return null;
+  if(q.kind==='dec')return/^\d+$/.test(t)?+t===q.ans:'Use only the digits 0–9.';
+  if(q.kind==='bin')return/^[01]+$/.test(t)?parseInt(t,2)===q.ans:'Binary uses only 0s and 1s.';
+  if(q.kind==='letter')return/^[A-Z]$/.test(t)?t===q.ans:'Type one letter.';
+  if(q.kind==='word')return/^[A-Z]+$/.test(t)?t===q.ans:'Type the letters of the word.';
+}
+function play(){
+  const L=lvl(S.li),q=S.qs[S.qi],n=S.qs.length,end=S.qi>=n;
+  const dots=S.qs.map((_,i)=>`<span class="dot ${S.marks[i]||''} ${i===S.qi&&!end?'now':''}"></span>`).join('');
+  let body;
+  if(end){
+    const max=S.li===6?40:50;
+    body=`<div class="qcard"><h2 style="font-size:clamp(28px,5vw,40px)">Level complete!</h2><div class="big mono" style="margin:14px 0">${S.pts}<sub>/ ${max}</sub></div>
+      <p>${S.li===6?'Nice decoding.':S.li===5?'That was the last level. Go get your certificate!':'On to the next level.'}</p>
+      <div class="next"><button class="btn ghost" id="mp">Back to levels</button>${S.li<5?'<button class="btn" id="nx">Next level</button>':S.li===5?'<button class="btn" id="ct">My certificate</button>':''}</div></div>`;
+  }else{
+    const fb=S.fb,locked=fb&&fb.type!=='try';
+    let input;
+    if(q.kind==='mc')input=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt ${S.bad.includes(i)?'wrong':''} ${locked&&i===q.ans?'right':''}" data-o="${i}" ${locked||S.bad.includes(i)?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+    else if(q.kind==='own')input=`<form id="af"><label for="w">Your initials</label><input type="text" id="w" maxlength="3" ${locked?'disabled':''} value="${esc(S.ow||'')}" placeholder="e.g. JS"><label for="a" style="margin-top:12px">Your initials in binary</label><div class="answer"><input type="text" id="a" ${locked?'disabled':''} autocomplete="off" placeholder="01001010 01010011"><button class="btn" ${locked?'disabled':''}>Check</button></div></form>`;
+    else input=`<form id="af" class="answer"><input type="text" id="a" aria-label="Your answer" autocomplete="off" spellcheck="false" ${q.kind==='dec'?'inputmode="numeric"':''} placeholder="${q.kind==='bin'?'e.g. 101101':q.kind==='letter'?'One letter':q.kind==='word'?'The secret word':'Your answer'}" ${locked?'disabled':''}><button class="btn" ${locked?'disabled':''}>Check</button></form>`;
+    const fbh=!fb?'':`<div class="fb ${fb.type}"><b>${fb.title}</b>${fb.msg?`<div>${fb.msg}</div>`:''}${fb.work?`<div class="work">${esc(fb.work)}</div>`:''}</div>${locked?`<div class="next"><button class="btn" id="nq">${S.qi===n-1?'Finish level':'Next question'}</button></div>`:''}`;
+    body=`<div class="qcard"><p class="prompt">${esc(q.q)}</p>${q.big?`<div class="big mono ${q.long?'long':''}">${esc(q.big)}<sub>${q.base==='letter'||q.base==='ASCII'?q.base:'base '+q.base}</sub></div>`:''}${input}<div class="err" id="er" hidden></div>${fbh}</div>`;
+  }
+  app.innerHTML=`<div class="qhead"><div><h2 style="font-size:clamp(24px,4vw,32px)">${L.t}</h2><span style="color:var(--soft)">${end?n:S.qi+1} of ${n} · ${S.pts} pts this level</span></div><div class="dots">${dots}</div></div>${body}
+    ${end?'':`<p style="text-align:center;margin-top:18px"><button class="btn ghost" id="mp">Back to levels</button></p>`}`;
+  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  on('mp',()=>{S.view='map';render()});
+  on('nx',()=>{S.view='map';render();document.querySelector(`[data-go="${S.li+1}"]`)?.click()});
+  on('ct',()=>{S.view='results';render()});
+  on('nq',()=>{S.qi++;S.tries=0;S.fb=null;S.bad=[];S.ow='';if(S.qi>=S.qs.length){const p=S.li;S.best[p]=Math.max(S.best[p]||0,S.pts)}render()});
+  if(end)return;
+  const grade=ok=>{
+    const er=document.getElementById('er');
+    if(typeof ok==='string'||ok===null){er.textContent=ok||'Type an answer first.';er.hidden=false;return}
+    if(ok){const p=S.tries?5:10;S.pts+=p;S.marks[S.qi]=S.tries?'h':'g';if(!S.tries)S.firstTry['l'+S.li]=(S.firstTry['l'+S.li]||0)+1;S.fb={type:'ok',title:`Correct! +${p}`,work:q.work}}
+    else if(!S.tries){S.tries=1;S.fb={type:'try',title:'Not quite. Try once more.',msg:`${esc(q.hint)} <a href="${VID}" target="_blank" rel="noopener">Rewatch the part about ${esc(L.topic)}</a>`}}
+    else{S.marks[S.qi]='r';S.fb={type:'show',title:'Here is how it works:',work:q.work}}
+    render();
+  };
+  app.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{const i=+x.dataset.o;if(i!==q.ans&&!S.tries)S.bad.push(i);grade(i===q.ans)});
+  const af=document.getElementById('af');
+  if(af){af.onsubmit=e=>{e.preventDefault();const a=document.getElementById('a').value;
+    if(q.kind!=='own')return grade(check(q,a));
+    const w=document.getElementById('w').value.trim().toUpperCase();S.ow=w;
+    if(!/^[A-Z]{2,3}$/.test(w))return grade('Type 2 or 3 initials, letters only.');
+    const want=[...w].map(ch=>b8(ch.charCodeAt(0)));
+    q.work=[...w].map((ch,i)=>`${ch} = ${ch.charCodeAt(0)} = ${want[i]}`).join('\n');
+    const got=a.trim().split(/\s+/).join('');
+    grade(/^[01]+$/.test(got)?got===want.join(''):'Binary uses only 0s and 1s. Put a space between letters.')};
+    document.getElementById('a')?.focus({preventScroll:true});}
+}
+function results(){
+  const t=total(),ft=LEVELS.reduce((a,_,i)=>a+(S.firstTry['l'+i]||0),0);
+  const when=new Date().toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  app.innerHTML=`<div class="cert"><div class="top"><h2>Binary Quest certificate</h2><div style="font-size:22px;margin-top:6px;font-weight:700">${esc(S.name)}</div></div>
+    <div class="body"><div class="score"><span class="n">${t}<span style="font-size:.4em"> / 300</span></span><span><b>${Math.round(t/3)}%</b> · ${ft} of 30 right on the first try<br><span style="color:var(--soft)">${esc(when)}</span></span></div>
+    <div class="bars">${LEVELS.map((L,i)=>`<div class="bar"><span>${L.t}</span><span class="t"><i style="width:${(S.best[i]||0)*2}%"></i></span><span class="val">${S.best[i]||0} / 50</span></div>`).join('')}
+    ${S.best[6]!=null?`<div class="bar"><span><b>Bonus:</b> Secret messages</span><span class="t"><i style="width:${S.best[6]*2.5}%"></i></span><span class="val">${S.best[6]} / 40</span></div>`:''}</div>
+    <div class="note">Take a screenshot of this whole box and turn it in on Google Classroom.</div></div></div>
+    <div class="next" style="max-width:760px;margin:18px auto 0;justify-content:space-between"><button class="btn ghost" id="mp">Replay a level</button>${S.best[6]==null?'<button class="btn" id="bn">Finished early? Try the bonus</button>':''}</div>`;
+  document.getElementById('mp').onclick=()=>{S.view='map';render()};
+  const bn=document.getElementById('bn');if(bn)bn.onclick=()=>{S.view='map';render();document.querySelector('[data-go="6"]')?.click()};
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
+}
+</script>
+
+</body></html>
